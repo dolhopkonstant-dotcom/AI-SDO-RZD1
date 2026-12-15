@@ -1,97 +1,167 @@
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost(context) {
   try {
-    if (!env.GEMINI_API_KEY) {
-      return Response.json(
-        { error: "Не настроен Gemini API Key" },
-        { status: 500 }
-      );
+    const apiKey = context.env.GEMINI_API_KEY;
+
+    if (!apiKey) {
+      return jsonResponse({
+        error: "Не найден GEMINI_API_KEY. Проверь секрет в настройках Cloudflare Pages."
+      }, 500);
     }
 
-    const { question, options } = await request.json();
+    let body;
 
-    if (
-      typeof question !== "string" ||
-      !Array.isArray(options) ||
-      options.length < 2 ||
-      options.length > 10 ||
-      options.some(x => typeof x !== "string")
-    ) {
-      return Response.json(
-        { error: "Неверные данные вопроса" },
-        { status: 400 }
-      );
+    try {
+      body = await context.request.json();
+    } catch {
+      return jsonResponse({
+        error: "Не удалось прочитать вопрос."
+      }, 400);
     }
 
-    const prompt = `
-Ты — помощник для подготовки к учебным тестам СДО РЖД.
+    const question = String(body.question || "").trim();
 
-Проанализируй вопрос и варианты ответов.
-Не выдумывай факты.
-Учитывай правила безопасности и технические нормы РЖД.
-Если данных недостаточно или есть неоднозначность,
-честно сообщи об этом.
+    if (!question) {
+      return jsonResponse({
+        error: "Напиши вопрос."
+      }, 400);
+    }
 
-Вопрос:
-${question}
+    if (question.length > 12000) {
+      return jsonResponse({
+        error: "Слишком длинный вопрос. Сократи его."
+      }, 400);
+    }
 
-Варианты:
-${options.map((x, i) => `${i + 1}. ${x}`).join("\n")}
+    const systemInstruction = `
+Ты — AI SDO RZD, интеллектуальный учебный помощник
+для подготовки к обучению и проверке знаний по железнодорожным
+дисциплинам, электротехнике, охране труда и работе локомотивных бригад.
 
-Верни только JSON следующего вида:
+ТВОЯ ЗАДАЧА:
+Самостоятельно отвечать на вопросы пользователя.
+Пользователь не обязан предоставлять варианты ответов.
+Ты должен определить ответ сам.
+
+ПРАВИЛА:
+1. Сначала дай прямой ответ на вопрос.
+2. Затем объясни его простыми и понятными словами.
+3. Если вопрос содержит расчёт, покажи формулу и ход решения.
+4. Если вопрос касается электротехники, указывай единицы измерения.
+5. Если вопрос касается безопасности на железной дороге,
+   не придумывай нормативы, расстояния и правила.
+6. Если точного ответа не знаешь, честно сообщи об этом.
+7. Различай общие учебные сведения и действующие инструкции РЖД.
+8. Не выдумывай номера приказов, пунктов инструкций и документов.
+9. Отвечай на русском языке.
+10. Не растягивай ответ без необходимости.
+
+ВЕРНИ РЕЗУЛЬТАТ СТРОГО В ФОРМАТЕ JSON:
 {
- "answer": "Номер и текст предполагаемого ответа",
- "confidence": "Высокая / Средняя / Низкая",
- "explanation": "Объяснение ответа",
- "warning": "Предупреждение или уточнение, если необходимо"
+  "answer": "Краткий и точный ответ",
+  "explanation": "Понятное объяснение ответа",
+  "confidence": "Высокая, средняя или низкая"
 }
 
-Это учебная подсказка, а не подтверждение официального
-ключа правильных ответов.
+Не добавляй Markdown, вступления и текст за пределами JSON.
 `;
 
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": env.GEMINI_API_KEY
+    const apiUrl =
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
+
+    const geminiResponse = await fetch(apiUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [
+            { text: systemInstruction }
+          ]
         },
-        body: JSON.stringify({
-          contents: [{
+        contents: [
+          {
             role: "user",
-            parts: [{ text: prompt }]
-          }],
-          generationConfig: {
-            responseMimeType: "application/json"
+            parts: [
+              { text: question }
+            ]
           }
-        })
-      }
-    );
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              answer: { type: "STRING" },
+              explanation: { type: "STRING" },
+              confidence: { type: "STRING" }
+            },
+            required: [
+              "answer",
+              "explanation",
+              "confidence"
+            ]
+          },
+          maxOutputTokens: 2048
+        }
+      })
+    });
 
-    const data = await response.json();
+    const result = await geminiResponse.json();
 
-    if (!response.ok) {
-      return Response.json(
-        { error: data.error?.message || "Ошибка Gemini API" },
-        { status: 502 }
-      );
+    if (!geminiResponse.ok) {
+      const apiError =
+        result.error?.message || "Ошибка обращения к Gemini API.";
+
+      return jsonResponse({
+        error: "Gemini API: " + apiError
+      }, geminiResponse.status);
     }
 
-    const output =
-      data.candidates?.[0]?.content?.parts?.[0]?.text;
+    const generatedText =
+      result.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
+        .join("")
+        .trim();
 
-    if (!output) {
-      throw new Error("Gemini не вернул ответ");
+    if (!generatedText) {
+      return jsonResponse({
+        error: "Gemini не вернул текст ответа."
+      }, 502);
     }
 
-    return Response.json(JSON.parse(output));
+    let parsed;
 
-  } catch (e) {
-    return Response.json(
-      { error: e.message || "Внутренняя ошибка" },
-      { status: 500 }
-    );
+    try {
+      parsed = JSON.parse(generatedText);
+    } catch {
+      return jsonResponse({
+        error: "Не удалось обработать ответ Gemini.",
+        details: generatedText.slice(0, 1000)
+      }, 502);
+    }
+
+    return jsonResponse({
+      answer: parsed.answer || "Ответ отсутствует.",
+      explanation: parsed.explanation || "",
+      confidence: parsed.confidence || "Не определена"
+    });
+
+  } catch (error) {
+    return jsonResponse({
+      error: "Внутренняя ошибка сервера: " + error.message
+    }, 500);
   }
+}
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
+    }
+  });
 }
