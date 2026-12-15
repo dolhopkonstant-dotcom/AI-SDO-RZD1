@@ -1,189 +1,438 @@
 
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI SDO RZD</title>
-<style>
-*{box-sizing:border-box}
-body{
-  margin:0;background:#090d13;color:#fff;
-  font-family:Arial,sans-serif;padding:20px;
-}
-.app{max-width:650px;margin:auto}
-header{text-align:center;margin:20px 0 30px}
-.logo{font-size:30px;font-weight:bold;color:#35df91}
-.logo span{color:#fff}
-.subtitle{color:#8995a5;font-size:13px;margin-top:8px}
-.card{
- background:#141c27;border:1px solid #263445;
- border-radius:15px;padding:18px;margin-bottom:16px;
-}
-h3{font-size:16px;margin:0 0 15px}
-label{display:block;color:#aebaca;font-size:13px;margin-bottom:8px}
-textarea{
- width:100%;background:#0b121c;color:white;
- border:1px solid #344355;border-radius:9px;
- padding:13px;font-size:15px;resize:vertical;
- outline:none;margin-bottom:14px;
-}
-textarea:focus{border-color:#35df91}
-button{
- width:100%;padding:15px;border:0;border-radius:9px;
- background:#24c980;color:#06150e;font-weight:bold;
- font-size:15px;cursor:pointer;
-}
-button:disabled{opacity:.5}
-#result{display:none}
-.answer{
- background:#103b2b;border:1px solid #24c980;
- border-radius:10px;padding:15px;margin-top:12px;
-}
-.answer strong{color:#45edaa}
-.muted{color:#9baabd;font-size:13px}
-#error{color:#ff7373;margin-top:12px}
-.history-item{
- padding:12px 0;border-bottom:1px solid #293442;
- font-size:13px;color:#c6d0dc;
-}
-footer{text-align:center;color:#687789;font-size:12px;padding:20px}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="google" content="notranslate">
+  <meta name="theme-color" content="#090d16">
+  <title>AI SDO RZD</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #090d16;
+      color: #eef3fb;
+      font-family: Arial, sans-serif;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 760px;
+      margin: auto;
+      padding: 22px 16px 40px;
+    }
+
+    header {
+      text-align: center;
+      padding: 22px 0 28px;
+    }
+
+    .logo {
+      color: #36df98;
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .subtitle {
+      margin-top: 9px;
+      color: #8997aa;
+      font-size: 12px;
+      letter-spacing: 2px;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 16px;
+      padding: 7px 12px;
+      border: 1px solid #244c3c;
+      border-radius: 30px;
+      color: #6be5aa;
+      font-size: 12px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      background: #36df98;
+      border-radius: 50%;
+    }
+
+    .panel {
+      background: #121a27;
+      border: 1px solid #253247;
+      border-radius: 17px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 13px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 135px;
+      resize: vertical;
+      background: #090f19;
+      color: white;
+      border: 1px solid #34445a;
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 16px;
+      line-height: 1.5;
+      outline: none;
+      font-family: inherit;
+    }
+
+    textarea:focus {
+      border-color: #36df98;
+    }
+
+    textarea::placeholder {
+      color: #748197;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 11px;
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    .ask-button {
+      width: 100%;
+      margin-top: 13px;
+      padding: 16px;
+      color: #06140e;
+      background: #36df98;
+    }
+
+    .ask-button:disabled {
+      opacity: .55;
+      cursor: wait;
+    }
+
+    .clear-button {
+      background: #263449;
+      color: #cbd6e5;
+      padding: 9px 13px;
+      font-size: 12px;
+    }
+
+    .result {
+      display: none;
+    }
+
+    .result-label {
+      color: #36df98;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: .7px;
+    }
+
+    .answer {
+      font-size: 17px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .explanation {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid #2b394c;
+      color: #c2cede;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .confidence {
+      display: inline-block;
+      margin-top: 16px;
+      padding: 7px 11px;
+      background: #203b32;
+      color: #75e8b2;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .error {
+      display: none;
+      margin-top: 14px;
+      padding: 13px;
+      border-radius: 10px;
+      background: #401d25;
+      color: #ffb6bd;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 13px;
+    }
+
+    .history-item {
+      padding: 12px;
+      background: #0c1420;
+      border: 1px solid #263449;
+      border-radius: 10px;
+      margin-top: 9px;
+      cursor: pointer;
+    }
+
+    .history-question {
+      font-size: 13px;
+      color: #e2eaf5;
+      line-height: 1.45;
+    }
+
+    .history-answer {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #8d9db2;
+      line-height: 1.4;
+    }
+
+    .empty {
+      color: #77869b;
+      font-size: 13px;
+    }
+
+    footer {
+      text-align: center;
+      color: #637187;
+      font-size: 11px;
+      padding: 18px 0;
+    }
+
+    @media (max-width: 480px) {
+      .app { padding: 12px 12px 30px; }
+      .logo { font-size: 26px; }
+      .panel { padding: 15px; }
+      .answer { font-size: 16px; }
+    }
+  </style>
 </head>
+
 <body>
-<div class="app">
+  <main class="app">
+    <header>
+      <div class="logo">AI SDO RZD</div>
+      <div class="subtitle">ТВОЙ УЧЕБНЫЙ ИИ-ПОМОЩНИК</div>
+      <div class="status">
+        <span class="dot"></span>
+        Gemini AI
+      </div>
+    </header>
 
-<header>
- <div class="logo">AI <span>SDO RZD</span></div>
- <div class="subtitle">Интеллектуальный помощник для подготовки к СДО РЖД</div>
-</header>
+    <section class="panel">
+      <div class="panel-title">Задай свой вопрос</div>
 
-<div class="card">
- <h3>01 / Вопрос</h3>
- <label>Введи текст вопроса</label>
- <textarea id="question" rows="4"
- placeholder="Например: Что такое наведённое напряжение?"></textarea>
+      <textarea
+        id="question"
+        placeholder="Например: Что такое наведённое напряжение? Или: Объясни закон Джоуля-Ленца..."
+      ></textarea>
 
- <label>Варианты ответов (каждый с новой строки)</label>
- <textarea id="options" rows="5"
- placeholder="Вариант 1&#10;Вариант 2&#10;Вариант 3&#10;Вариант 4"></textarea>
+      <button class="ask-button" id="askButton" onclick="askAI()">
+        ПОЛУЧИТЬ ОТВЕТ
+      </button>
 
- <button id="analyze">АНАЛИЗИРОВАТЬ ВОПРОС</button>
- <div id="error"></div>
-</div>
+      <div class="error" id="error"></div>
+    </section>
 
-<div class="card" id="result">
- <h3>02 / Результат анализа</h3>
- <div class="answer">
-  <strong id="correct"></strong>
- </div>
- <p class="muted" id="confidence"></p>
- <h3>Объяснение</h3>
- <p id="explanation"></p>
- <p class="muted" id="warning"></p>
-</div>
+    <section class="panel result" id="result">
+      <div class="result-label">Ответ ИИ</div>
+      <div class="answer" id="answer"></div>
 
-<div class="card">
- <h3>03 / История вопросов</h3>
- <div id="history" class="muted">Пока вопросов нет.</div>
-</div>
+      <div class="explanation" id="explanation"></div>
 
-<footer>AI SDO RZD • Учебный режим • Версия 1.0</footer>
-</div>
+      <div class="confidence" id="confidence"></div>
+    </section>
 
-<script>
-const question = document.getElementById("question");
-const options = document.getElementById("options");
-const button = document.getElementById("analyze");
-const result = document.getElementById("result");
-const error = document.getElementById("error");
+    <section class="panel">
+      <div class="history-head">
+        <div class="panel-title" style="margin:0">История вопросов</div>
+        <button class="clear-button" onclick="clearHistory()">
+          Очистить
+        </button>
+      </div>
 
-let history = JSON.parse(
- localStorage.getItem("sdo_history") || "[]"
-);
+      <div id="history">
+        <div class="empty">Здесь появятся твои вопросы.</div>
+      </div>
+    </section>
 
-function showHistory(){
- const box = document.getElementById("history");
- box.innerHTML = "";
+    <footer>
+      AI SDO RZD · Учись и разбирайся в сложных темах
+    </footer>
+  </main>
 
- if(!history.length){
-  box.textContent = "Пока вопросов нет.";
-  return;
- }
+  <script>
+    const questionInput = document.getElementById("question");
+    const askButton = document.getElementById("askButton");
+    const resultBox = document.getElementById("result");
+    const answerBox = document.getElementById("answer");
+    const explanationBox = document.getElementById("explanation");
+    const confidenceBox = document.getElementById("confidence");
+    const errorBox = document.getElementById("error");
+    const historyBox = document.getElementById("history");
 
- history.slice(0,10).forEach(item=>{
-  const div=document.createElement("div");
-  div.className="history-item";
-  div.textContent=item.question+" — "+item.answer;
-  box.appendChild(div);
- });
-}
+    let history = [];
 
-showHistory();
+    try {
+      history = JSON.parse(localStorage.getItem("sdo_history") || "[]");
+      if (!Array.isArray(history)) history = [];
+    } catch {
+      history = [];
+    }
 
-button.addEventListener("click",async()=>{
- const q=question.value.trim();
- const list=options.value.split("\n")
-  .map(x=>x.trim()).filter(Boolean);
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.style.display = "block";
+    }
 
- error.textContent="";
- result.style.display="none";
+    function hideError() {
+      errorBox.textContent = "";
+      errorBox.style.display = "none";
+    }
 
- if(!q || list.length<2){
-  error.textContent="Заполни вопрос и минимум два варианта.";
-  return;
- }
+    async function askAI() {
+      const question = questionInput.value.trim();
 
- button.disabled=true;
- button.textContent="АНАЛИЗИРУЮ...";
+      if (!question) {
+        showError("Сначала напиши вопрос.");
+        questionInput.focus();
+        return;
+      }
 
- try{
-  const response=await fetch("/api/analyze",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({
-    question:q,
-    options:list
-   })
-  });
+      hideError();
+      resultBox.style.display = "none";
+      askButton.disabled = true;
+      askButton.textContent = "ИИ АНАЛИЗИРУЕТ ВОПРОС...";
 
-  const data=await response.json();
+      try {
+        const response = await fetch("/api/analyze", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ question })
+        });
 
-  if(!response.ok){
-   throw new Error(data.error || "Ошибка сервера");
-  }
+        const data = await response.json();
 
-  document.getElementById("correct").textContent=
-   data.answer || "Ответ не определён";
+        if (!response.ok) {
+          throw new Error(data.error || "Ошибка сервера.");
+        }
 
-  document.getElementById("confidence").textContent=
-   "Уверенность: "+(data.confidence || "Не определена");
+        if (!data.answer) {
+          throw new Error("ИИ не вернул ответ. Попробуй ещё раз.");
+        }
 
-  document.getElementById("explanation").textContent=
-   data.explanation || "";
+        answerBox.textContent = data.answer;
+        explanationBox.textContent =
+          data.explanation || "Дополнительное объяснение не предоставлено.";
 
-  document.getElementById("warning").textContent=
-   data.warning || "";
+        confidenceBox.textContent =
+          "Уверенность ИИ: " +
+          (data.confidence || "Не определена");
 
-  result.style.display="block";
+        resultBox.style.display = "block";
 
-  history.unshift({
-   question:q,
-   answer:data.answer
-  });
+        history.unshift({
+          question,
+          answer: data.answer,
+          explanation: data.explanation || "",
+          confidence: data.confidence || ""
+        });
 
-  history=history.slice(0,50);
-  localStorage.setItem("sdo_history",JSON.stringify(history));
-  showHistory();
+        history = history.slice(0, 30);
+        localStorage.setItem("sdo_history", JSON.stringify(history));
+        renderHistory();
 
- }catch(e){
-  error.textContent="Ошибка: "+e.message;
- }finally{
-  button.disabled=false;
-  button.textContent="АНАЛИЗИРОВАТЬ ВОПРОС";
- }
-});
-</script>
+      } catch (error) {
+        showError(error.message || "Не удалось получить ответ.");
+      } finally {
+        askButton.disabled = false;
+        askButton.textContent = "ПОЛУЧИТЬ ОТВЕТ";
+      }
+    }
+
+    function renderHistory() {
+      if (!history.length) {
+        historyBox.innerHTML =
+          '<div class="empty">Здесь появятся твои вопросы.</div>';
+        return;
+      }
+
+      historyBox.innerHTML = "";
+
+      history.forEach((item, index) => {
+        const card = document.createElement("div");
+        card.className = "history-item";
+
+        const question = document.createElement("div");
+        question.className = "history-question";
+        question.textContent = item.question;
+
+        const answer = document.createElement("div");
+        answer.className = "history-answer";
+        answer.textContent = item.answer;
+
+        card.append(question, answer);
+
+        card.addEventListener("click", () => {
+          questionInput.value = item.question;
+          answerBox.textContent = item.answer;
+          explanationBox.textContent = item.explanation;
+          confidenceBox.textContent =
+            "Уверенность ИИ: " + (item.confidence || "Не определена");
+
+          resultBox.style.display = "block";
+          hideError();
+
+          window.scrollTo({
+            top: resultBox.offsetTop - 15,
+            behavior: "smooth"
+          });
+        });
+
+        historyBox.appendChild(card);
+      });
+    }
+
+    function clearHistory() {
+      if (!confirm("Удалить всю историю вопросов?")) return;
+
+      history = [];
+      localStorage.removeItem("sdo_history");
+      renderHistory();
+    }
+
+    questionInput.addEventListener("keydown", event => {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        askAI();
+      }
+    });
+
+    renderHistory();
+  </script>
 </body>
 </html>
